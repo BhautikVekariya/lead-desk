@@ -1,0 +1,18 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startTestServer } from './helpers.js';
+
+test('tapping Send twice creates one lead and one email', async () => {
+  const t = await startTestServer();
+  const body = { name: 'A', email: 'a@mail.example', message: 'Hi', submission_id: 'abc' };
+
+  const [first, second] = await Promise.all([
+    t.request('/api/leads', { method: 'POST', body }),
+    t.request('/api/leads', { method: 'POST', body }),
+  ]);
+  await t.close();
+
+  assert.equal(first.body.id, second.body.id);
+  assert.equal(t.db.prepare('SELECT COUNT(*) AS n FROM leads').get().n, 1);
+  assert.equal(t.db.prepare('SELECT COUNT(*) AS n FROM outbox').get().n, 1);
+});
